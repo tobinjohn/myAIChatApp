@@ -12,10 +12,8 @@ function App() {
   }, []);
 
   return (
-    <div className="App">
-      <header className="App-header">
-        <h1>{message || 'Loading...'}</h1>
-      </header>
+    <div className="font-bold text-3xl text-center">
+      {message || 'Loading...'}
     </div>
   )
 }
