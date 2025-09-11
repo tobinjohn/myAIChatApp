@@ -10,19 +10,24 @@ type ChatResponse = {
   message: string;
 };
 export const chatService = {
-  async sendMessage(
+  async sendMessageStream(
     prompt: string,
     conversationId: string,
-  ): Promise<ChatResponse> {
-    const response = await client.responses.create({
+    onToken: (token: string) => void,
+  ): Promise<string> {
+    const responseStream = await client.chat.completions.create({
       model: "gpt-4o-mini",
-      input: prompt,
-      temperature: 0.4,
-      max_output_tokens: 100,
-      previous_response_id:
-        conversationRepository.getLastResponseId(conversationId),
+      messages: [{ role: "user", content: prompt }],
+      stream: true,
     });
-    conversationRepository.setLastResponseId(conversationId, response.id);
-    return { id: response.id, message: response.output_text };
+    let fullMessage = "";
+    for await (const chunk of responseStream) {
+      const token = chunk.choices?.[0]?.delta?.content || "";
+      if (token) {
+        fullMessage += token;
+        onToken(token);
+      }
+    }
+    return fullMessage;
   },
 };

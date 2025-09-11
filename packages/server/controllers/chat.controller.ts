@@ -18,12 +18,21 @@ export const charController = {
       res.status(400).json(parseResult.error.format());
       return;
     }
+    // Only set Content-Type for streaming. Do NOT set Content-Length or Transfer-Encoding.
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
     try {
       const { prompt, conversationId } = req.body;
-      const response = await chatService.sendMessage(prompt, conversationId);
-      res.json({ message: response.message, id: response.id });
+      await chatService.sendMessageStream(
+        prompt,
+        conversationId,
+        (token: string) => {
+          res.write(token);
+        },
+      );
+      res.end();
     } catch (error) {
-      res.status(500).json({ error: "Failed to get response from OpenAI" });
+      console.log("Error in chatController.sendMessage:", error);
+      res.status(500).end("Failed to get response from OpenAI");
     }
   },
 };
